@@ -1,0 +1,2 @@
+# /etc/sysconfig/netbird may hold the PKCS#11 token PIN (NB_TPM_PIN).
+addFilter("E: non-readable /etc/sysconfig/netbird")
