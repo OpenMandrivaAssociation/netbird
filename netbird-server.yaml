@@ -1,0 +1,41 @@
+# NetBird combined server: management, signal, relay, and STUN.
+# Installed stopped, and bound to localhost until the public URL is set.
+#
+# Before the first start, set exposedAddress to the URL peers will use
+# and point auth.issuer and the redirect URIs at that same origin.
+# Uncomment auth.owner to create the first embedded-IdP user. An owner
+# added after idp.db exists is not created.
+#
+# NB_AUTH_SECRET and NB_STORE_ENCRYPTION_KEY are read from
+# /etc/sysconfig/netbird-server. Leave them out of this file.
+#
+# metricsPort is a port only. The process listens on every interface.
+# stunPorts is UDP. Coturn uses 3478 too; change it if both run here.
+#
+# The management web dashboard is not part of this package.
+
+server:
+  listenAddress: "127.0.0.1:8081"
+  exposedAddress: "http://127.0.0.1:8081"
+  metricsPort: 9090
+  healthcheckAddress: "127.0.0.1:9000"
+  logLevel: "info"
+  logFile: "console"
+  dataDir: "/var/lib/netbird-server"
+  disableAnonymousMetrics: true
+  disableGeoliteUpdate: true
+  stunPorts:
+    - 3478
+  store:
+    engine: "sqlite"
+  auth:
+    issuer: "http://127.0.0.1:8081/oauth2"
+    localAuthDisabled: false
+    dashboardRedirectURIs:
+      - "http://127.0.0.1:8081/nb-auth"
+      - "http://127.0.0.1:8081/nb-silent-auth"
+    cliRedirectURIs:
+      - "http://localhost:53000/"
+    # owner:
+    #   email: "admin@example.com"
+    #   password: "change-me"

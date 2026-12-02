@@ -1,0 +1,9 @@
+# Relay shared secret and the key that encrypts rows in the SQLite store.
+# netbird-server-setup fills the empty values once. Clearing
+# NB_STORE_ENCRYPTION_KEY after /var/lib/netbird-server/store.db exists
+# makes the service refuse to start.
+NB_AUTH_SECRET=
+NB_STORE_ENCRYPTION_KEY=
+# true skips the GeoLite download from pkgs.netbird.io. Peer locations
+# stay empty. Set this to false to download the databases on startup.
+NB_DISABLE_GEOLOCATION=true

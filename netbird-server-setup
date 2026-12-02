@@ -1,0 +1,56 @@
+#!/bin/bash
+# Fill NB_AUTH_SECRET and NB_STORE_ENCRYPTION_KEY once.
+# A new encryption key cannot read an existing store, so refuse that case.
+set -euo pipefail
+
+sysconfig=/etc/sysconfig/netbird-server
+store=/var/lib/netbird-server/store.db
+
+if [ ! -e "$sysconfig" ]; then
+	install -m 0600 /dev/null "$sysconfig"
+fi
+
+# shellcheck disable=SC1090
+set +u
+# The file is KEY=value, mode 0600, written by this script or the package.
+# shellcheck disable=SC1091
+. "$sysconfig"
+set -u
+
+auth=${NB_AUTH_SECRET:-}
+key=${NB_STORE_ENCRYPTION_KEY:-}
+
+if [ -z "$key" ] && [ -e "$store" ]; then
+	echo "netbird-server-setup: $store exists but NB_STORE_ENCRYPTION_KEY is empty." >&2
+	echo "Refusing to generate a new key. Restore the original key in $sysconfig." >&2
+	exit 1
+fi
+
+if [ -n "$auth" ] && [ -n "$key" ]; then
+	exit 0
+fi
+
+if [ -z "$auth" ]; then
+	auth=$(/usr/bin/openssl rand -hex 32)
+fi
+if [ -z "$key" ]; then
+	key=$(/usr/bin/openssl rand -base64 32 | tr -d '\n')
+fi
+
+tmp=$(mktemp "${sysconfig}.XXXXXX")
+cleanup() {
+	if [ -n "${tmp:-}" ] && [ -e "$tmp" ]; then
+		rm -f "$tmp"
+	fi
+}
+trap cleanup EXIT
+grep -v -E '^(NB_AUTH_SECRET|NB_STORE_ENCRYPTION_KEY)=' "$sysconfig" >"$tmp" || true
+if ! grep -q '^NB_DISABLE_GEOLOCATION=' "$tmp"; then
+	printf 'NB_DISABLE_GEOLOCATION=true\n' >>"$tmp"
+fi
+printf 'NB_AUTH_SECRET=%s\n' "$auth" >>"$tmp"
+printf 'NB_STORE_ENCRYPTION_KEY=%s\n' "$key" >>"$tmp"
+chown root:root "$tmp"
+chmod 0600 "$tmp"
+mv -f "$tmp" "$sysconfig"
+trap - EXIT

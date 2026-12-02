@@ -1,0 +1,50 @@
+[Unit]
+Description=NetBird coordination server
+Documentation=https://netbird.io/docs
+After=network-online.target
+Wants=network-online.target
+# In [Unit], not [Service]. systemd 262 ignores them in [Service].
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=netbird-server
+Group=netbird-server
+EnvironmentFile=-/etc/sysconfig/netbird-server
+# Fills an empty relay secret and store key before the process starts.
+# EnvironmentFile is read again on the restart if this run creates them.
+ExecStartPre=+/usr/libexec/netbird-server-setup
+ExecStart=/usr/bin/netbird-server --config /etc/netbird-server/config.yaml
+Restart=on-failure
+RestartSec=2
+StateDirectory=netbird-server
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/netbird-server
+UMask=0077
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# The Go runtime maps writable executable pages.
+MemoryDenyWriteExecute=false
+SystemCallArchitectures=native
+# listenAddress can move to :443 without editing this unit.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target
